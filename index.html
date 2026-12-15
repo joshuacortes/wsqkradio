@@ -116,6 +116,8 @@ input[type=range]{width:100%;height:44px;background:transparent;accent-color:var
 form{display:flex;flex-wrap:wrap;gap:.8rem;justify-content:center}
 input[type=email]{font:inherit;padding:.8rem 1rem;min-width:min(100%,20rem);min-height:44px;background:var(--ink);color:var(--paper);border:2px solid var(--paper)}
 #fm{min-height:1.8rem;margin-top:1rem}
+.hp-field{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+form button:disabled{opacity:.6;cursor:wait}
 footer{padding:2.5rem 1.2rem;text-align:center;font-size:.9rem;opacity:.75;background:var(--ink)}
 
 @media (max-width:640px){
@@ -217,8 +219,18 @@ footer{padding:2.5rem 1.2rem;text-align:center;font-size:.9rem;opacity:.75;backg
     <h2 id="j-h" class="rv">Stay on the frequency</h2>
     <p class="rv">Coming to Netflix in 2028. Get WSQK Radio updates on Other Worlds before the rest of Marion does.</p>
 
+    <form id="form" novalidate>
+      <label for="em" class="sr">Email address</label>
+      <input type="email" id="em" name="email" placeholder="Your email address" autocomplete="email" maxlength="254" required>
+      <!-- Honeypot: real visitors never see or fill this in. -->
+      <div class="hp-field" aria-hidden="true">
+        <label for="company-website">Company website</label>
+        <input type="text" id="company-website" name="company_website" tabindex="-1" autocomplete="off">
+      </div>
+      <button class="btn" type="submit" id="joinBtn">Get alerts</button>
+    </form>
+    <p id="fm" role="status" aria-live="polite"></p>
 
-    
   </div>
 </section>
 </main>
@@ -302,17 +314,34 @@ footer{padding:2.5rem 1.2rem;text-align:center;font-size:.9rem;opacity:.75;backg
   /* Cards */
   document.querySelectorAll('.card').forEach(function(c){c.addEventListener('click',function(){c.setAttribute('aria-expanded',c.getAttribute('aria-expanded')!=='true')})});
 
-  /* Signup (replace with your email service endpoint) */
-  var form=document.getElementById('form'),em=document.getElementById('em'),fm=document.getElementById('fm');
-  var sent=false,frame=document.getElementById('jf_target'),sd=document.getElementById('submitDate');
+  /* Signup: posts to the WSQK Apps Script endpoint (Sheet + email) */
+  var form=document.getElementById('form'),em=document.getElementById('em'),fm=document.getElementById('fm'),joinBtn=document.getElementById('joinBtn');
+  var loadedAt=Date.now();
   form.addEventListener('submit',function(e){
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em.value)){e.preventDefault();fm.textContent='Enter a valid email address, like name@example.com.';em.focus();return}
-    sd.value=Date.now();sent=true;fm.textContent='Sending...';
-    /* form posts to Jotform in the hidden iframe; the page stays put */
-  });
-  frame.addEventListener('load',function(){
-    if(!sent)return;sent=false;
-    fm.textContent='You are on the list. Keep the radio on.';form.reset()
+    e.preventDefault();
+    var email=em.value.trim();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){fm.textContent='Enter a valid email address, like name@example.com.';em.focus();return}
+    joinBtn.disabled=true;joinBtn.textContent='Tuning in...';fm.textContent='Sending...';
+    fetch('https://script.google.com/macros/s/AKfycbzi8lBhO-wPJkL3xxV-yIEyP8goTu2E_If2GGZCFZt8GXUHQYYMeYiMCkUHGrSCR0UF/exec',{
+      method:'POST',
+      mode:'no-cors',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({
+        form_key:'c0ac400a01ca421f7f950bfee92869c8',
+        name:'',
+        email:email,
+        company_website:document.getElementById('company-website').value,
+        elapsed_ms:Date.now()-loadedAt,
+        source:window.location.hostname+window.location.pathname
+      })
+    }).then(function(){
+      fm.textContent='You are on the list. Keep the radio on.';
+      form.reset();loadedAt=Date.now();
+    }).catch(function(){
+      fm.textContent='That did not go through. Please try again in a minute.';
+    }).finally(function(){
+      joinBtn.disabled=false;joinBtn.textContent='Get alerts';
+    });
   });
 })();
 </script>
