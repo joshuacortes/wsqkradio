@@ -135,6 +135,92 @@
     @keyframes blink {
       to { visibility: hidden; }
     }
+
+    .subscribe-form {
+      max-width: 480px;
+      margin: 30px auto 10px;
+      padding: 28px 24px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 3px double #00ffff;
+      box-shadow: 0 0 18px #9900ff;
+      text-align: left;
+      box-sizing: border-box;
+    }
+
+    .subscribe-form label {
+      display: block;
+      margin: 0 0 8px;
+      color: #ffcc00;
+      font-weight: bold;
+      letter-spacing: 0.05em;
+    }
+
+    .subscribe-form input[type="text"],
+    .subscribe-form input[type="email"] {
+      width: 100%;
+      margin: 0 0 20px;
+      padding: 14px;
+      background: #0a0018;
+      border: 2px solid #ff00ff;
+      color: #00ffcc;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1rem;
+      box-sizing: border-box;
+    }
+
+    .subscribe-form input:focus {
+      outline: 2px solid #00ffff;
+      outline-offset: 2px;
+      box-shadow: 0 0 12px #00ffff;
+    }
+
+    .subscribe-form button {
+      width: 100%;
+      padding: 16px 20px;
+      background: #ff00ff;
+      color: #fff;
+      border: 4px double #00ffff;
+      box-shadow: 0 0 15px #ff00ff;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .subscribe-form button:hover:not(:disabled) {
+      background: #00ffff;
+      color: #000;
+      box-shadow: 0 0 25px #00ffff;
+    }
+
+    .subscribe-form button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .form-note {
+      margin: 16px 0 0 !important;
+      font-size: 0.85rem !important;
+      text-align: center;
+    }
+
+    .form-status {
+      min-height: 1.4em;
+      margin: 18px 0 0 !important;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .form-status.success { color: #00ffcc; text-shadow: 0 0 8px #00ffcc; }
+    .form-status.error { color: #ffcc00; text-shadow: 0 0 8px #ff00ff; }
+
+    .hp-field {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
   </style>
 </head>
 
@@ -154,43 +240,99 @@
     <a href="/contact">Contact</a>
   </nav>
 
-  
-  
-  
-  
-  
   <section class="hero">
-  <h2 style="opacity:0.0;">SUBSCRIBE TO WSQKRADIO.COM</h2>
+    <h2>SUBSCRIBE TO WSQKRADIO.COM</h2>
 
-  <script type="text/javascript" src="https://form.jotform.com/jsform/260175021933046"></script>
- 
+    <p>Join the WSQK list for station updates and late-night frequencies.</p>
 
-  <div class="marquee">
-    📡 NOW BROADCASTING • 24/7 • FREE INTERNET RADIO • WSQK 94.5 FM 📡
-  </div>
-</section>
+    <form class="subscribe-form" id="subscribe-form" novalidate>
+      <label for="subscriber-name">Name (optional)</label>
+      <input type="text" id="subscriber-name" name="name" autocomplete="name" maxlength="100">
 
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
+      <label for="subscriber-email">Email</label>
+      <input type="email" id="subscriber-email" name="email" autocomplete="email" maxlength="254" required>
+
+      <!-- Honeypot: real visitors never see or fill this in. -->
+      <div class="hp-field" aria-hidden="true">
+        <label for="company-website">Company website</label>
+        <input type="text" id="company-website" name="company_website" tabindex="-1" autocomplete="off">
+      </div>
+
+      <button type="submit" id="subscribe-button">SUBSCRIBE</button>
+
+      <p class="form-note">We&rsquo;ll only use your email for WSQK Radio updates.</p>
+      <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+    </form>
+
+    <div class="marquee">
+      📡 NOW BROADCASTING • 24/7 • FREE INTERNET RADIO • WSQK 94.5 FM 📡
+    </div>
+  </section>
 
   <footer>
     <p>© 1985–2026 WSQK Radio. All Rights Reserved.</p>
     <br>
-    
   </footer>
 
   <script>
-    console.log("WSQK Radio signal locked.");
+    (function () {
+      // Paste the Apps Script Web app URL (ends in /exec) between the quotes.
+      var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzi8lBhO-wPJkL3xxV-yIEyP8goTu2E_If2GGZCFZt8GXUHQYYMeYiMCkUHGrSCR0UF/exec';
+      var FORM_KEY = 'c0ac400a01ca421f7f950bfee92869c8';
+
+      var form = document.getElementById('subscribe-form');
+      var button = document.getElementById('subscribe-button');
+      var status = document.getElementById('form-status');
+      var loadedAt = Date.now();
+
+      function setStatus(message, kind) {
+        status.textContent = message;
+        status.className = 'form-status ' + (kind || '');
+      }
+
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+
+        var name = document.getElementById('subscriber-name').value.trim();
+        var email = document.getElementById('subscriber-email').value.trim();
+        var honeypot = document.getElementById('company-website').value;
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          setStatus('Enter a valid email address and try again.', 'error');
+          document.getElementById('subscriber-email').focus();
+          return;
+        }
+
+        button.disabled = true;
+        button.textContent = 'TUNING IN...';
+        setStatus('', '');
+
+        // text/plain + no-cors avoids a CORS preflight Apps Script
+        // cannot answer; the script still receives and saves the post.
+        fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            form_key: FORM_KEY,
+            name: name,
+            email: email,
+            company_website: honeypot,
+            elapsed_ms: Date.now() - loadedAt,
+            source: window.location.hostname + window.location.pathname
+          })
+        }).then(function () {
+          form.reset();
+          loadedAt = Date.now();
+          setStatus("You're on the list. Signal locked. 📡", 'success');
+        }).catch(function () {
+          setStatus('That did not go through. Please try again in a minute.', 'error');
+        }).finally(function () {
+          button.disabled = false;
+          button.textContent = 'SUBSCRIBE';
+        });
+      });
+    })();
   </script>
 
 </body>
